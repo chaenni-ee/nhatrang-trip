@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>나트랑 5박 6일 여행 계획</title>
-<meta name="claude:search" content="베트남 나트랑 5박 6일 여행 계획을 담은 13장짜리 발표 슬라이드. 표지의 메뉴 버튼이나 돛단배를 누르면 해당 페이지로 이동하고, 화살표 키나 클릭으로 넘기며 일자별 일정, 맛집, 예산과 환율, 준비물과 꿀팁을 본다. 표지에는 파도, 돛단배, 갈매기, 야자수가 움직이는 바다 풍경 애니메이션이 반복 재생되고, 흰 바탕에 청록 바다색과 모래색을 쓴 휴양지 느낌의 덱. 여행 프레젠테이션, 여행 일정표.">
+<meta name="claude:search" content="베트남 나트랑 5박 6일 여행 계획을 담은 13장짜리 발표 슬라이드. 표지의 메뉴 버튼이나 돛단배를 누르면 해당 페이지로 이동하고, 화살표 키나 클릭으로 넘기며 일자별 일정, 맛집, 예산과 환율, 준비물과 꿀팁을 본다. 표지에는 파도, 돛단배, 갈매기, 야자수가 움직이는 바다 풍경, 마무리에는 노을과 등불이 떠오르는 애니메이션이 반복 재생되고, 흰 바탕에 청록 바다색과 모래색을 쓴 휴양지 느낌의 덱. 여행 프레젠테이션, 여행 일정표.">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard.min.css">
 <style>
   /* 디자인 토큰: insane-design의 Airbnb 리포트 구조(흰 바탕, #222 글자, 12px 카드, 얇은 그림자)에 바다색 포인트를 입힘 */
@@ -240,7 +240,13 @@
   .ending h1 { font-size: 80px; }
   .ending .lead { margin-top: 20px; }
   .ending .tags { margin-top: 32px; display: flex; gap: 10px; justify-content: center; }
-  .ending .waves { position: absolute; left: 0; right: 0; top: 0; transform: rotate(180deg); opacity: .5; }
+  .ending { justify-content: flex-start; padding-top: 170px; background: #E0607E; }
+  .ending .scene { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 0; display: block; }
+  .ending > :not(.scene):not(.brand):not(.pageno) { position: relative; z-index: 1; }
+  .ending h1 { color: #fff; text-shadow: 0 4px 24px rgba(60,30,80,.45); }
+  .ending .lead { color: rgba(255,255,255,.95); text-shadow: 0 2px 10px rgba(60,30,80,.4); }
+  .ending .chip:not(.dark) { background: rgba(255,255,255,.2); color: #fff; border-color: rgba(255,255,255,.6); backdrop-filter: blur(6px); }
+  .ending .brand, .ending .pageno { color: rgba(255,255,255,.85); z-index: 1; }
 
   /* 쪽 번호·진행 바 */
   .pageno { position: absolute; right: 80px; bottom: 28px; font-size: 14px; color: var(--muted); font-weight: 500; font-variant-numeric: tabular-nums; }
@@ -584,9 +590,9 @@ slides.push(`
 // 13. 마무리
 slides.push(`
 <section class="slide ending">
-  <div class="waves">${WAVE("#7FD3E6", 160, .6)}</div>
-  <div style="font-size:72px">🏖️</div>
-  <h1 style="margin-top:12px">함께 즐거운 여행!</h1>
+  <canvas class="scene" width="1280" height="720"></canvas>
+
+  <h1>함께 즐거운 여행!</h1>
   <p class="lead">궁금한 점이나 바꾸고 싶은 일정이 있으면 편하게 말해 주세요.</p>
   <div class="tags">
     <button class="chip dark go-home" data-go="0">↩ 처음으로</button>
@@ -791,6 +797,135 @@ fit(); show(cur);
   draw(2);
   function frame(now) {
     if (slideEl.classList.contains("active")) draw((now - t0) / 1000 + 2);
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+}
+
+/* ============================================================
+   마무리 영상: 노을 지는 바다와 떠오르는 등불 (반복 재생)
+   ============================================================ */
+{
+  const cv = stage.querySelector(".ending .scene");
+  const slideEl = cv.closest(".slide");
+  const W = 1280, H = 720, HZ = 560;
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  cv.width = W * dpr; cv.height = H * dpr;
+  const c = cv.getContext("2d");
+  c.scale(dpr, dpr);
+  const loop = (v, span) => ((v % span) + span) % span;
+  const stars = Array.from({ length: 50 }, (_, i) => ({ x: (i * 197) % W, y: (i * 71) % 200 + 10, p: i * 1.3 }));
+  const lanterns = Array.from({ length: 9 }, (_, i) => ({ x: 120 + i * 135 + (i % 2) * 40, s: 0.6 + (i % 3) * 0.25, off: i * 97, v: 14 + (i % 4) * 4 }));
+  const streaks = [{ x: 100, y: 330, w: 260 }, { x: 700, y: 290, w: 340 }, { x: 420, y: 400, w: 220 }, { x: 1000, y: 380, w: 280 }];
+
+  function wave(y, amp, len, speed, t, fill) {
+    c.beginPath(); c.moveTo(0, H);
+    for (let x = 0; x <= W; x += 10) c.lineTo(x, y + Math.sin(x / len + t * speed) * amp + Math.sin(x / (len * .4) - t * speed * 1.4) * amp * .35);
+    c.lineTo(W, H); c.closePath(); c.fillStyle = fill; c.fill();
+  }
+  function palm(baseX, topX, topY, dir, t, ph) {
+    c.strokeStyle = "#2A1E3F"; c.lineCap = "round"; c.lineWidth = 15;
+    c.beginPath(); c.moveTo(baseX, H + 10); c.quadraticCurveTo(baseX + dir * 10, (H + topY) / 2, topX, topY); c.stroke();
+    c.save(); c.translate(topX, topY); c.rotate(Math.sin(t * 1.1 + ph) * .04);
+    c.lineWidth = 10;
+    [[-150, 40], [-100, 90], [-30, 115], [60, 100], [130, 50], [150, -5], [-90, -35], [40, -50]].forEach(([ex, ey], i) => {
+      c.beginPath(); c.moveTo(0, 0);
+      c.quadraticCurveTo(ex * .5, ey * .5 - 50, ex, ey + Math.sin(t * 2 + i + ph) * 3); c.stroke();
+    });
+    c.restore();
+  }
+
+  function draw(t) {
+    // 노을 하늘
+    let g = c.createLinearGradient(0, 0, 0, HZ);
+    g.addColorStop(0, "#3B2F63"); g.addColorStop(.42, "#B5507A"); g.addColorStop(.75, "#F2826F"); g.addColorStop(1, "#FFCB8E");
+    c.fillStyle = g; c.fillRect(0, 0, W, HZ);
+    // 별
+    stars.forEach(s => {
+      const a = .25 + .75 * Math.max(0, Math.sin(t * 1.8 + s.p));
+      c.fillStyle = `rgba(255,255,255,${a * (1 - s.y / 230)})`;
+      c.beginPath(); c.arc(s.x, s.y, 1.4, 0, Math.PI * 2); c.fill();
+    });
+    // 해 (수평선에 걸쳐 천천히 오르내림)
+    const sy = HZ - 18 + Math.sin(t * .35) * 14;
+    g = c.createRadialGradient(640, sy, 20, 640, sy, 330);
+    g.addColorStop(0, "rgba(255,214,150,.75)"); g.addColorStop(1, "rgba(255,214,150,0)");
+    c.fillStyle = g; c.fillRect(0, 150, W, HZ - 150);
+    g = c.createRadialGradient(640, sy - 20, 10, 640, sy, 95);
+    g.addColorStop(0, "#FFF3C9"); g.addColorStop(1, "#FF9F5A");
+    c.fillStyle = g; c.beginPath(); c.arc(640, sy, 95, 0, Math.PI * 2); c.fill();
+    // 길게 흐르는 구름
+    streaks.forEach((s, i) => {
+      const x = loop(s.x + t * (8 + i * 3), W + s.w * 2) - s.w;
+      c.fillStyle = "rgba(122,62,110,.35)";
+      c.beginPath(); c.ellipse(x, s.y, s.w / 2, 7 + i % 2 * 3, 0, 0, Math.PI * 2); c.fill();
+    });
+    // 바다
+    g = c.createLinearGradient(0, HZ, 0, H);
+    g.addColorStop(0, "#D9667A"); g.addColorStop(.5, "#7A3F72"); g.addColorStop(1, "#33285A");
+    c.fillStyle = g; c.fillRect(0, HZ, W, H - HZ);
+    // 해 반사 (금빛 물결)
+    for (let i = 0; i < 16; i++) {
+      const y = HZ + 5 + i * 8, k = i / 16;
+      const w = (190 - i * 8) * (0.6 + 0.4 * Math.sin(t * 2.4 + i * 1.1));
+      c.fillStyle = `rgba(255,214,150,${.75 * (1 - k)})`;
+      c.fillRect(640 - w / 2 + Math.sin(t * 1.6 + i) * 10, y, w, 3);
+    }
+    // 배 실루엣
+    const bx = loop(t * 18, W + 200) - 100, by = HZ + 14 + Math.sin(t * 1.5) * 2;
+    c.save(); c.translate(bx, by); c.rotate(Math.sin(t * 1.2) * .04); c.fillStyle = "#2A1E3F";
+    c.beginPath(); c.moveTo(-26, 0); c.lineTo(26, 0); c.lineTo(18, 9); c.lineTo(-18, 9); c.closePath(); c.fill();
+    c.beginPath(); c.moveTo(2, -3); c.lineTo(2, -40); c.lineTo(22, -5); c.closePath(); c.fill();
+    c.restore();
+    // 파도
+    wave(HZ + 50, 5, 90, .8, t, "rgba(255,170,140,.18)");
+    wave(HZ + 85, 7, 120, 1, t, "rgba(90,50,110,.45)");
+    wave(HZ + 115, 8, 140, 1.2, t, "rgba(51,40,90,.55)");
+    // 물결 반짝임
+    for (let i = 0; i < 36; i++) {
+      const x = (i * 151) % W, y = HZ + 15 + (i * 37) % 120;
+      const a = Math.max(0, Math.sin(t * 3 + i * 1.9));
+      c.fillStyle = `rgba(255,220,180,${a * .7})`;
+      c.fillRect(x, y, 6 * a + 1, 1.5);
+    }
+    // 떠오르는 등불
+    lanterns.forEach((l, i) => {
+      const span = H + 120;
+      const y = H + 40 - loop(t * l.v + l.off, span);
+      const x = l.x + Math.sin(t * .8 + i) * 18;
+      const a = Math.min(1, (y + 60) / 200);
+      g = c.createRadialGradient(x, y, 2, x, y, 40 * l.s);
+      g.addColorStop(0, `rgba(255,200,120,${.55 * a})`); g.addColorStop(1, "rgba(255,200,120,0)");
+      c.fillStyle = g; c.fillRect(x - 40 * l.s, y - 40 * l.s, 80 * l.s, 80 * l.s);
+      c.fillStyle = `rgba(255,170,90,${a})`;
+      const w = 14 * l.s, h = 18 * l.s;
+      c.beginPath(); c.moveTo(x - w / 2, y - h / 2); c.lineTo(x + w / 2, y - h / 2); c.lineTo(x + w * .38, y + h / 2); c.lineTo(x - w * .38, y + h / 2); c.closePath(); c.fill();
+      c.fillStyle = `rgba(255,240,200,${a})`;
+      c.fillRect(x - w * .2, y + h * .1, w * .4, h * .3);
+    });
+    // 해변 (모래 + 밀려오는 물결)
+    const sh = 668 + Math.sin(t * .9) * 8;
+    c.fillStyle = "#B8786F";
+    c.beginPath(); c.moveTo(0, H);
+    for (let x = 0; x <= W; x += 10) c.lineTo(x, sh + Math.sin(x / 170 + 1) * 6 - 6);
+    c.lineTo(W, H); c.closePath(); c.fill();
+    c.strokeStyle = "rgba(255,225,210,.75)"; c.lineWidth = 3;
+    c.beginPath();
+    for (let x = 0; x <= W; x += 10) c[x ? "lineTo" : "moveTo"](x, sh + Math.sin(x / 170 + 1) * 6 - 7);
+    c.stroke();
+    c.fillStyle = "#8E5A63";
+    c.beginPath(); c.moveTo(0, H);
+    for (let x = 0; x <= W; x += 10) c.lineTo(x, 684 + Math.sin(x / 210) * 5);
+    c.lineTo(W, H); c.closePath(); c.fill();
+    // 양쪽 야자수 실루엣
+    palm(70, 130, 430, 1, t, 0);
+    palm(1225, 1150, 400, -1, t, 2);
+  }
+
+  const t0 = performance.now();
+  draw(3);
+  function frame(now) {
+    if (slideEl.classList.contains("active")) draw((now - t0) / 1000 + 3);
     requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);
